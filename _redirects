@@ -24,3 +24,12 @@
 /tienda/pociones /pociones 301
 /tienda/grimorios /grimorios 301
 /tienda/mandala /mandalas 301
+
+# Direcciones antiguas con error 404 en Search Console (3-12-2026)
+/tienda/botellitas/guardian-de-los-bosques /ficha?id=botella-guardian-bosque 301
+/tienda/grimorios/grimorio-imagen-pequeño /ficha?id=grimorio-caja-personalizable-pequeño 301
+/tienda/grimorios/grimorio-imagen-peque%C3%B1o /ficha?id=grimorio-caja-personalizable-pequeño 301
+/tienda/difusor-de-aroma /ficha?id=difusor-aroma-mandala-floral 301
+/tienda/amuletos/eclipse-lunar /ficha?id=amuleto-eclipse-lunar 301
+/tienda/contacto /contacto 301
+/inicio / 301
