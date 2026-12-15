@@ -1,7 +1,7 @@
 // GET /articulo?a=...  -> misma página de siempre, pero con título, descripción y foto del artículo
 // en la cabecera, para que WhatsApp, Instagram, etc. enseñen el artículo correcto al compartirlo.
 // Si algo falla, se sirve la página normal sin cambios.
-const BASE = 'https://www.arcillahechizada.com';
+const BASE = 'https://arcillahechizada.com';
 
 export async function onRequest(context) {
   const respuesta = await context.next();

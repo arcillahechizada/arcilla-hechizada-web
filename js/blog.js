@@ -1,6 +1,6 @@
 /* El Grimorio: listado (el-grimorio.html) y artículo (articulo.html). Lee data/blog.json, que genera solo GitHub. */
 (function () {
-  var BASE = 'https://www.arcillahechizada.com';
+  var BASE = 'https://arcillahechizada.com';
   function esc(s) {
     return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }

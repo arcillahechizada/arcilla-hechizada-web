@@ -1,7 +1,7 @@
 // GET /ficha?id=...  -> mismo contenido de siempre, pero con título, descripción y foto del producto
 // en las etiquetas de la cabecera. Así WhatsApp, Telegram, Instagram, etc. enseñan el producto correcto.
 // Si algo falla, se sirve la página normal sin cambios.
-const BASE = 'https://www.arcillahechizada.com';
+const BASE = 'https://arcillahechizada.com';
 const TIPOS = {
   amuletos: 'amuleto de arcilla hecho a mano', pociones: 'poción decorativa artesanal',
   botellitas: 'botellita de protección artesanal', grimorios: 'grimorio artesanal hecho a mano',
