@@ -204,7 +204,35 @@ const ld={'@context':'https://schema.org','@type':'Product',name:p.nombre,descri
 let sc=document.getElementById('ld-producto');if(!sc){sc=document.createElement('script');sc.type='application/ld+json';sc.id='ld-producto';document.head.appendChild(sc);}sc.textContent=JSON.stringify(ld);
 const cats={amuletos:['Amuletos','amuletos'],botellitas:['Botellitas','botellitas'],pociones:['Pociones','pociones'],grimorios:['Grimorios','grimorios'],mandala:['Mandalas','mandalas'],mandalas:['Mandalas','mandalas'],infusiones:['Infusiones','infusiones'],inciensos:['Inciensos','inciensos'],packs:['Packs para rituales','packs'],velas:['Velas','velas']},cat=cats[p.categoria];const mig=[['Inicio',base+'/'],['Tienda',base+'/tienda']];if(cat)mig.push([cat[0],base+'/'+cat[1]]);mig.push([p.nombre||'Pieza artesanal',url]);
 let sb=document.getElementById('ld-migas');if(!sb){sb=document.createElement('script');sb.type='application/ld+json';sb.id='ld-migas';document.head.appendChild(sb);}sb.textContent=JSON.stringify({'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:mig.map((m,i)=>({'@type':'ListItem',position:i+1,name:m[0],item:m[1]}))});}catch(e){}}
-function renderFicha(){const id=new URLSearchParams(location.search).get('id')||new URLSearchParams(location.search).get('producto'),c=document.getElementById('ficha-contenido');if(!c)return;if(!id){c.innerHTML='<p class="aviso-pendiente">No se ha indicado ningún producto.</p>';return;}const p=PRODUCTOS.find(x=>x.id===id)||PIEZAS_UNICAS.find(x=>x.id===id);if(!p||p.estado==='oculto'){c.innerHTML='<p class="aviso-pendiente">Este producto todavía no está publicado.</p>';return;}window.PRODUCTO_ACTUAL=p;destinoVolverFicha(p);document.title=`${p.nombre||'Producto'} — Arcilla Hechizada`;seoFicha(p);const est=etiquetaEstado(p.estado),comprable=sePuedeComprar(p);c.innerHTML=`<article class="ficha-producto ficha-universal">${galeriaHTML(p)}<div class="detalles-ficha"><span class="eyebrow">${escHTML(p.categoria||'Pieza artesanal')}</span><h1>${escHTML(p.nombre||'Producto')}</h1><div class="ficha-precio-fila"><p class="ficha-precio">${precioTexto(p)}</p>${est?`<span class="etiqueta etiqueta-ficha ${['vendido','vendida'].includes(p.estado)?'etiqueta-vendida':'etiqueta-disponible'}">${escHTML(est)}</span>`:''}</div>${opcionesProducto(p)}${accionesCompra(p)}${!comprable?'<p class="aviso-pendiente aviso-no-compra">Este producto no está disponible para compra online en este momento.</p>':''}${fichaEspecial(p)}${comprable?pagosFichaHTML():''}</div></article>`;
+// Líneas de confianza de la ficha: envío y plazo, visibles junto al precio (2026-12).
+// El plazo se lee de los datos del producto («Tiempo de creación/preparación: …») y, si no está, se deduce de la categoría.
+function plazoPreparacion(p){
+  const m=String(p.notaInterna||'').match(/Tiempo de (?:creaci[oó]n|preparaci[oó]n)\s*:\s*([^.\n]+)/i);
+  if(m&&m[1].trim())return m[1].trim();
+  const c=p.categoria;
+  if(c==='amuletos'||c==='pociones'||c==='mandala'||c==='mandalas')return 'de 3 a 4 días';
+  if(c==='botellitas')return 'unos 2 días';
+  if(c==='grimorios')return /caja/i.test(String(p.id||'')+' '+String(p.nombre||''))?'de 8 a 10 días':'de 4 a 5 días';
+  return '';
+}
+function promesasFichaHTML(p,comprable){
+  if(!comprable)return '';
+  const yaHecha=!PRODUCTOS.some(x=>x.id===p.id)&&PIEZAS_UNICAS.some(x=>x.id===p.id);
+  const plazo=yaHecha?'':plazoPreparacion(p);
+  let h=`<li><span aria-hidden="true">📦</span> Envío con seguimiento desde ${formatoEuros(ENVIO_TARIFAS.peninsula)}</li>`;
+  if(yaHecha)h+='<li><span aria-hidden="true">⏳</span> Pieza ya elaborada: sale el siguiente día laborable, más el envío</li>';
+  else if(plazo)h+=`<li><span aria-hidden="true">⏳</span> Preparación: ${escHTML(plazo)}, más el envío</li>`;
+  return `<ul class="ficha-promesas">${h}</ul>`;
+}
+// Cajas con imagen personalizada: explica cómo se entrega la imagen (es en la ficha donde se paga).
+function notaImagenCajaHTML(p,comprable){
+  if(!comprable||!bool(p.personalizable))return '';
+  const sels=Array.isArray(p.opcionesPersonalizacionCliente)?p.opcionesPersonalizacionCliente:[];
+  if(!sels.some(x=>/imagen/i.test(String(x&&x.nombre||''))))return '';
+  const wa=`https://wa.me/${WHATSAPP}?text=${encodeURIComponent('Hola, quiero encargar '+(p.nombre||'una caja grimorio personalizada')+' y te envío mi imagen o mi idea.')}`;
+  return `<section class="nota-imagen-caja"><h3>¿Cómo me envías tu imagen?</h3><p>Al hacer el pedido, envíame tu imagen o tu idea por WhatsApp y la repasamos antes de empezar. Te confirmo precio y plazo antes de modelarla.</p><a class="btn btn-whatsapp-producto" href="${wa}" target="_blank" rel="noopener">Enviar mi imagen por WhatsApp</a></section>`;
+}
+function renderFicha(){const id=new URLSearchParams(location.search).get('id')||new URLSearchParams(location.search).get('producto'),c=document.getElementById('ficha-contenido');if(!c)return;if(!id){c.innerHTML='<p class="aviso-pendiente">No se ha indicado ningún producto.</p>';return;}const p=PRODUCTOS.find(x=>x.id===id)||PIEZAS_UNICAS.find(x=>x.id===id);if(!p||p.estado==='oculto'){c.innerHTML='<p class="aviso-pendiente">Este producto todavía no está publicado.</p>';return;}window.PRODUCTO_ACTUAL=p;document.body.classList.add('pagina-ficha');destinoVolverFicha(p);document.title=`${p.nombre||'Producto'} — Arcilla Hechizada`;seoFicha(p);const est=etiquetaEstado(p.estado),comprable=sePuedeComprar(p);c.innerHTML=`<article class="ficha-producto ficha-universal">${galeriaHTML(p)}<div class="detalles-ficha"><span class="eyebrow">${escHTML(p.categoria||'Pieza artesanal')}</span><h1>${escHTML(p.nombre||'Producto')}</h1><div class="ficha-precio-fila"><p class="ficha-precio">${precioTexto(p)}</p>${est?`<span class="etiqueta etiqueta-ficha ${['vendido','vendida'].includes(p.estado)?'etiqueta-vendida':'etiqueta-disponible'}">${escHTML(est)}</span>`:''}</div>${promesasFichaHTML(p,comprable)}${opcionesProducto(p)}${notaImagenCajaHTML(p,comprable)}${accionesCompra(p)}${!comprable?'<p class="aviso-pendiente aviso-no-compra">Este producto no está disponible para compra online en este momento.</p>':''}${fichaEspecial(p)}${comprable?pagosFichaHTML():''}</div></article>`;
  c.querySelectorAll('.miniatura').forEach(m=>m.addEventListener('click',()=>{const im=c.querySelector('#foto-principal-ficha');if(im)im.src=m.dataset.foto;c.querySelectorAll('.miniatura').forEach(x=>x.classList.remove('activa'));m.classList.add('activa');}));
  if(comprable){let cantidad=1;const cv=c.querySelector('#cantidad-valor');const menos=c.querySelector('#cantidad-menos');const mas=c.querySelector('#cantidad-mas');if(cv&&menos&&mas){menos.addEventListener('click',()=>{cantidad=Math.max(1,cantidad-1);cv.textContent=cantidad;});mas.addEventListener('click',()=>{cantidad++;cv.textContent=cantidad;});}document.getElementById('btn-carrito').addEventListener('click',()=>{if(!comprobarEleccion(document.getElementById('ficha-contenido')))return;añadirAlCarrito(p,opcionesSeleccionadas(),cantidad);});document.querySelectorAll('#ficha-contenido select[data-tipo],#ficha-contenido input[data-tipo]').forEach(e=>{e.addEventListener('change',actualizarPedido);e.addEventListener('input',actualizarPedido);});actualizarPedido();}
 }
@@ -261,6 +289,7 @@ function mostrarError(msg){
   e.textContent=msg||'';
   e.hidden=!msg;
 }
+function verError(){const e=document.getElementById('pago-error');if(e&&!e.hidden){try{e.scrollIntoView({behavior:'smooth',block:'center'});}catch(_){}}}
 function datosClienteCrudo(){
   const get=id=>(document.getElementById(id)?.value||'').trim();
   return {nombre:get('cliente-nombre'),email:get('cliente-email'),telefono:get('cliente-telefono'),direccion:get('cliente-direccion'),cp:get('cp-envio'),pais:(document.getElementById('cliente-pais')?.value||'ES')};
@@ -305,8 +334,10 @@ function actualizarResumenCheckout(c,metodo){
   const r=efectivo?{tipo:'es',precio:0}:resolverEnvio(paisCheckout(),cp);
   const env=r.tipo==='es'?r.precio:null;
   const envioEl=document.querySelector('.envio-linea strong'),totalEl=document.querySelector('.ticket-total strong');
-  if(envioEl) envioEl.textContent=efectivo?'No aplica (recogida en taller)':(r.tipo==='internacional'?'A consultar por WhatsApp':(env===null?(r.tipo==='invalido'?'Código postal no válido':'Se calcularán'):formatoEuros(env)));
+  if(envioEl) envioEl.textContent=efectivo?'No aplica (recogida en taller)':(r.tipo==='internacional'?'A consultar por WhatsApp':(env===null?(r.tipo==='invalido'?'Código postal no válido':`Desde ${formatoEuros(ENVIO_TARIFAS.peninsula)}, se calcula con tu código postal`):formatoEuros(env)));
   if(totalEl) totalEl.textContent=r.tipo==='internacional'?'A consultar':formatoEuros(subtotal+(env||0));
+  const totalTxt=document.querySelector('.ticket-total > span');
+  if(totalTxt) totalTxt.textContent=(efectivo||env!==null||r.tipo==='internacional')?'TOTAL':'Total sin envío';
   const aviso=document.getElementById('aviso-internacional');
   if(aviso) aviso.hidden=!(r.tipo==='internacional'&&!efectivo);
   return {subtotal,env,tipo:r.tipo,zona:r.zona||null};
@@ -439,16 +470,17 @@ async function capturarOrden(orderID){
 // CHECKOUT — flujo común
 // ------------------------------------------------------------
 function prepararPedido(metodo){
+  const fallo=m=>{mostrarError(m);verError();};
   const items=leerCarrito();
-  if(!items.length){mostrarError('Tu carrito está vacío.');return null;}
+  if(!items.length){fallo('Tu carrito está vacío.');return null;}
   const cliente=datosCliente(metodo);
   const err=validarDatosCheckout(cliente,metodo);
-  if(err){mostrarError(err);return null;}
+  if(err){fallo(err);return null;}
   const sync=sincronizarPreciosCarrito(items);
-  if(sync.cambios.length){mostrarError(sync.cambios.join(' ')+' Revisa el nuevo total y pulsa de nuevo.');renderCarrito();return null;}
+  if(sync.cambios.length){fallo(sync.cambios.join(' ')+' Revisa el nuevo total y pulsa de nuevo.');renderCarrito();return null;}
   const calc=actualizarResumenCheckout(items,metodo);
-  if(!esEfectivo(metodo)&&calc.tipo==='internacional'){mostrarError('Envío internacional — consulta el envío por WhatsApp antes de pagar.');return null;}
-  if(!esEfectivo(metodo)&&calc.env===null){mostrarError('Introduce un código postal español válido de 5 cifras para calcular el envío.');return null;}
+  if(!esEfectivo(metodo)&&calc.tipo==='internacional'){fallo('Envío internacional — consulta el envío por WhatsApp antes de pagar.');return null;}
+  if(!esEfectivo(metodo)&&calc.env===null){fallo('Introduce un código postal español válido de 5 cifras para calcular el envío.');return null;}
   const envio=calc.env||0;
   return {items,cliente,metodo,subtotal:calc.subtotal,envio,total:calc.subtotal+envio,numero:numeroPedidoActual()};
 }
@@ -524,7 +556,8 @@ function callbacksPagoPopup(){
   };
 }
 function iniciarPagoPopup(sesion,metodo,metodoParaOrden){
-  if(CHK.ocupado||CHK.terminado)return;
+  if(CHK.terminado)return;
+  if(CHK.ocupado){mostrarError('Ya estoy abriendo el pago. Si no ves la ventana de PayPal, puede que tu navegador la haya bloqueado: permite las ventanas emergentes de esta web, o recarga la página (tu carrito se conserva) y vuelve a pulsar.');verError();return;}
   const p=prepararPedido(metodo); if(!p)return;
   CHK.ocupado=true;CHK.ctx=p;mostrarError('');
   // start() debe llamarse dentro del clic; el pedido se crea mientras se abre la ventana de PayPal.
@@ -635,7 +668,7 @@ function pintarAccion(metodo){
   mostrarError('');
   if(!esEfectivo(metodo)&&!esPaisEspana(paisCheckout())){box.innerHTML='';return;}   // internacional: sin pago online
   if(metodo==='Tarjeta'||metodo==='PayPal'){
-    box.innerHTML=`<div id="paypal-payment-box"><p class="ayuda-cp">Cargando el pago seguro de PayPal…</p></div>`;
+    box.innerHTML=(metodo==='Tarjeta'?`<p class="nota-tarjeta"><strong>Paga con tu tarjeta, sin necesidad de cuenta de PayPal</strong><br><span>(pago seguro procesado por PayPal)</span></p>`:'')+`<div id="paypal-payment-box"><p class="ayuda-cp">${metodo==='Tarjeta'?'Preparando tu pago con tarjeta…':'Cargando el pago seguro de PayPal…'}</p></div>`;
     (metodo==='Tarjeta'?montarTarjeta(seq):montarPayPal(seq)).catch(e=>falloCargaPago(seq,e));
   }else{
     box.innerHTML=`<button id="btn-pagar" class="btn btn-pagar" type="button">${metodo==='Bizum'?'Confirmar pedido y ver datos de Bizum':'Confirmar pedido (pago en el taller)'}</button>`;
@@ -655,6 +688,7 @@ function htmlCarritoVacio(){return '<div class="carrito-vacio"><h1>Tu carrito es
 function renderCarrito(){
   const root=document.getElementById('carrito-contenido');
   if(!root)return;
+  document.body.classList.add('pagina-carrito');
   let c=leerCarrito();
   if(!c.length){root.innerHTML=htmlCarritoVacio();return;}
   const avisoPrecios=sincronizarPreciosCarrito(c).cambios;
@@ -674,8 +708,8 @@ function renderCarrito(){
           <button type="button" class="carrito-eliminar" data-action="eliminar" data-i="${idx}">Eliminar</button>
         </div>`).join('')}</div>
         <div class="ticket-linea"><span>Subtotal</span><strong>${formatoEuros(subtotal)}</strong></div>
-        <div class="ticket-linea envio-linea"><span>Gastos de envío</span><strong>Se calcularán</strong></div>
-        <div class="ticket-total"><span>TOTAL</span><strong>${formatoEuros(subtotal)}</strong></div>
+        <div class="ticket-linea envio-linea"><span>Gastos de envío</span><strong>Desde ${formatoEuros(ENVIO_TARIFAS.peninsula)}, se calcula con tu código postal</strong></div>
+        <div class="ticket-total"><span>Total sin envío</span><strong>${formatoEuros(subtotal)}</strong></div>
       </section>
       <aside class="carrito-pago">
         <h2>Finalizar pedido</h2>
