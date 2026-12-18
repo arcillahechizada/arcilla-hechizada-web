@@ -1,10 +1,10 @@
 {
   "nombre": "Infusiones",
   "identificador": "infusiones",
-  "publicada": true,
+  "publicada": false,
   "orden": 60,
-  "mostrarEnMenu": true,
-  "mostrarEnTarjetas": true,
+  "mostrarEnMenu": false,
+  "mostrarEnTarjetas": false,
   "fotoCabecera": "img/teasers/infusiones-proximamente.jpg",
   "altCabecera": "El herbario de Arcilla Hechizada con un caldero y una taza de infusión de plantas"
 }
